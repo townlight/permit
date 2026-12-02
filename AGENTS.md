@@ -37,7 +37,7 @@ historical identities, third-party attribution and standalone CivicCast.
 - Public-facing warnings must be actionable and explain the fix path.
 - Townlight Permitting depends on Townlight Core; Townlight Core must never depend on Townlight Permitting.
 - Townlight Permitting may reference Townlight Code/Townlight Zoning concepts only through the pinned candidate contracts or deterministic sample data; preserve the documented deployment boundary.
-- Code is AGPL-3.0-only, with no additional permission for this candidate (historical grants under docs/licensing/history/). Docs are CC BY 4.0.
+- Code is Apache-2.0; documents are CC BY 4.0. Historical grants under docs/licensing/history/ remain in force.
 
 ## Core dependency boundary
 

@@ -94,6 +94,6 @@ def test_current_docs_mark_corrective_demotion_without_product_release_overclaim
         assert "townlight beta 1" in lowered, path
         assert "0.3.0+dev.2" in lowered, path
         assert "review" in lowered, path
-        assert "agpl-3.0" in lowered, path
+        assert "apache-2.0" in lowered, path
         assert "provisional" not in lowered, path
         assert "product release" not in lowered, path
