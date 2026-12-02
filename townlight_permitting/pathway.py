@@ -37,13 +37,27 @@ import zipfile
 from xml.etree import ElementTree
 
 
+PDF_UNREADABLE = (
+    "The retained PDF could not be read; it may be cut off or damaged. "
+    "Staff must supply a complete, readable copy."
+)
+
+
+class _UnreadableSource(Exception):
+    """A retained document that cannot be read, with a resident-readable reason."""
+
+
 def _source_text(bundle):
     raw = base64.b64decode(bundle.content_base64)
     try:
         if bundle.filename.lower().endswith('.pdf'):
-            import fitz
-            with fitz.open(stream=raw, filetype='pdf') as document:
-                return '\n'.join(page.get_text() for page in document)
+            import pypdfium2
+            try:
+                document = pypdfium2.PdfDocument(raw)
+                return '\n'.join(page.get_textpage().get_text_bounded()
+                                 for page in document)
+            except pypdfium2.PdfiumError:
+                raise _UnreadableSource(PDF_UNREADABLE)
         if bundle.filename.lower().endswith('.docx'):
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                 root = ElementTree.fromstring(archive.read('word/document.xml'))
@@ -173,7 +187,12 @@ def explain_pathway(
         result.title = bundle.title
         # Staff import verified extracts against the retained original. Never
         # attach a valid unrelated citation to fixed sample prose.
-        original = _source_text(bundle)
+        try:
+            original = _source_text(bundle)
+        except _UnreadableSource as exc:
+            result.unavailable.append({"item": "retained source document",
+                "reason": str(exc)})
+            original = ""
         for material in bundle.materials:
             if _occurs(material.description, original):
                 result.attachments.append({"material": material.description,

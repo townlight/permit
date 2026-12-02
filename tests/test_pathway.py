@@ -170,12 +170,16 @@ def test_retained_document_extraction_supports_guidance(requirement, kind):
 
     text = "Planning intake followed by building review.\n7 business days\nA dimensioned site plan."
     if kind == "pdf":
-        import fitz
+        from reportlab.pdfgen import canvas
 
-        with fitz.open() as document:
-            page = document.new_page()
-            page.insert_text((30, 40), text)
-            raw = document.tobytes()
+        buffer = io.BytesIO()
+        page = canvas.Canvas(buffer)
+        frame = page.beginText(30, 800)
+        for line in text.split("\n"):
+            frame.textLine(line)
+        page.drawText(frame)
+        page.save()
+        raw = buffer.getvalue()
     else:
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
@@ -194,6 +198,35 @@ def test_retained_document_extraction_supports_guidance(requirement, kind):
     result = explain_pathway(project_type="adu", requirement=requirement)
     assert result.timeline[0]["typical_time"] == "7 business days"
     assert result.attachments[0]["material"] == "A dimensioned site plan."
+
+
+def test_cut_off_pdf_reports_a_clear_message(requirement):
+    import io
+
+    from reportlab.pdfgen import canvas
+
+    from townlight_permitting.pathway import PDF_UNREADABLE
+
+    text = "Planning intake followed by building review.\n7 business days\nA dimensioned site plan."
+    buffer = io.BytesIO()
+    page = canvas.Canvas(buffer)
+    frame = page.beginText(30, 800)
+    for line in text.split("\n"):
+        frame.textLine(line)
+    page.drawText(frame)
+    page.save()
+    complete = buffer.getvalue()
+    raw = complete[: len(complete) // 2]  # cut the PDF off mid-file
+    requirement.update(
+        filename="requirements.pdf",
+        content_base64=base64.b64encode(raw).decode(),
+        sha256=hashlib.sha256(raw).hexdigest(),
+    )
+    result = explain_pathway(project_type="adu", requirement=requirement)
+    reasons = [item["reason"] for item in result.unavailable]
+    assert PDF_UNREADABLE in reasons
+    assert result.attachments == []
+    assert result.likely_permits == []
 
 
 def test_invalid_published_requirement_configuration_is_unavailable(tmp_path, monkeypatch):
