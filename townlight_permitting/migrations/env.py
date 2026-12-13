@@ -1,4 +1,5 @@
 from alembic import context
+
 from townlight_permitting.workflow_schema import metadata
 
 connection = context.config.attributes["connection"]

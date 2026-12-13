@@ -6,7 +6,6 @@ from townlight_permitting.records_export import build_policy_export
 from townlight_permitting.requirement_lookup import lookup_permit_requirement
 from townlight_permitting.submittal_outline import draft_submittal_outline
 
-
 client = TestClient(app)
 
 

@@ -15,7 +15,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 BACKTICK = re.compile(r"`([^`]+)`")
@@ -25,7 +24,7 @@ def referenced_paths(text: str) -> list[str]:
     refs: list[str] = []
     for match in BACKTICK.finditer(text):
         value = match.group(1).strip()
-        if value.startswith("references/") or value.startswith("references\\"):
+        if value.startswith(("references/", "references\\")):
             refs.append(value)
     return refs
 

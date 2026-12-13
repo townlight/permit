@@ -96,7 +96,8 @@ class IntakeInput(Model):
         links = [(s.provider, s.source_id) for s in self.linked_sources]
         if len(set(links)) != len(links):
             raise ValueError("Select each connected source once.")
-        if self.review_state == "reviewed":
-            if not self.review_notes or any(m.status == "not_reviewed" for m in self.materials):
-                raise ValueError("Record staff review notes and review each material explicitly.")
+        if self.review_state == "reviewed" and (
+            not self.review_notes or any(m.status == "not_reviewed" for m in self.materials)
+        ):
+            raise ValueError("Record staff review notes and review each material explicitly.")
         return self

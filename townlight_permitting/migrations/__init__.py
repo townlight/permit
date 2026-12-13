@@ -1,10 +1,10 @@
 """Explicit versioned migration; request handlers never create tables."""
 from pathlib import Path
 
+import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-import sqlalchemy as sa
 
 HEAD = "townlight_permitting_0001"
 

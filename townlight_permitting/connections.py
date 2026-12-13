@@ -17,7 +17,7 @@ def resolve(providers, link):
                 or digest != source["sha256"] or digest != link["expected_sha256"]):
             raise ValueError("Source changed or restricted")
         return {k: source[k] for k in ("source_id", "version", "title", "citation", "text", "sha256", "visibility")}
-    except Exception:
+    except Exception:  # noqa: BLE001
         raise SourceUnavailable("Connected source unavailable, changed or restricted; saved work retained. Select current evidence before continuing.") from None
 
 
@@ -27,7 +27,7 @@ def search(providers, provider, query):
     try:
         rows = providers[provider](query=query)
         if not isinstance(rows, (tuple, list)):
-            raise ValueError("Invalid results")
+            raise ValueError("Invalid results")  # noqa: TRY004
         result = []
         for row in rows[:50]:
             if row.get("visibility") != "public":
@@ -37,5 +37,5 @@ def search(providers, provider, query):
         return {"results": result, "truncated": len(rows) > 50}
     except SourceUnavailable:
         raise
-    except Exception:
+    except Exception:  # noqa: BLE001
         raise SourceUnavailable("Connected source search unavailable; no sample or cached substitute.") from None

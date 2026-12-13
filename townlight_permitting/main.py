@@ -3,33 +3,34 @@
 import os
 from typing import Annotated
 
-from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
-from townlight_core.auth import staff_key_gate
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
+from townlight_core.auth import staff_key_gate
 
 from townlight_permitting import __version__
 from townlight_permitting.intake_review import review_intake_readiness
 from townlight_permitting.integration_mocks import validate_development_review_mocks
+from townlight_permitting.pathway import (
+    BOUNDARY as PATHWAY_BOUNDARY,
+)
+from townlight_permitting.pathway import (
+    explain_pathway,
+    explain_pathway_with_assistant,
+)
 from townlight_permitting.persistence import (
     PermitIntakeRepository,
     StaffReviewQueueItem,
     StaffReviewSummary,
     StoredIntakeReview,
 )
-from townlight_permitting.pathway import (
-    BOUNDARY as PATHWAY_BOUNDARY,
-    explain_pathway,
-    explain_pathway_with_assistant,
-)
 from townlight_permitting.public_ui import render_public_lookup_page
 from townlight_permitting.records_export import build_policy_export
-from townlight_permitting.sources import load_providers, load_requirement
 from townlight_permitting.requirement_lookup import lookup_permit_requirement
+from townlight_permitting.sources import load_providers, load_requirement
 from townlight_permitting.submittal_outline import draft_submittal_outline
-
 
 app = FastAPI(
     title='Townlight Permitting',
@@ -266,7 +267,7 @@ def _think_value(raw: str):
 def _pathway_sources():
     try:
         return load_providers()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=503,
             detail={"message": "Configured public permit sources could not be read.",
@@ -277,7 +278,7 @@ def _pathway_sources():
 def _published_requirement(project_type):
     try:
         return load_requirement(project_type)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         raise HTTPException(503, detail={"message": "Published requirement configuration could not be read.",
             "fix": f"Check TOWNLIGHT_PERMITTING_PUBLIC_SOURCES ({type(exc).__name__})."}) from None
 

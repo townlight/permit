@@ -23,19 +23,19 @@ Deliberate boundaries:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping, Protocol
-
-from townlight_permitting.connections import SourceUnavailable, resolve
-from townlight_permitting.requirement_lookup import DISCLAIMER
-from townlight_permitting.workflow_models import RequirementBundle
-from datetime import date
 import base64
 import io
 import re
 import zipfile
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any, Protocol
 from xml.etree import ElementTree
 
+from townlight_permitting.connections import SourceUnavailable, resolve
+from townlight_permitting.requirement_lookup import DISCLAIMER
+from townlight_permitting.workflow_models import RequirementBundle
 
 PDF_UNREADABLE = (
     "The retained PDF could not be read; it may be cut off or damaged. "
@@ -325,7 +325,7 @@ async def explain_pathway_with_assistant(
         text = await provider.generate(
             system_prompt=SYSTEM_PROMPT, user_content=user_content,
             model=model, chunks=chunks)
-    except Exception as exc:  # provider/runtime failure is reported, not hidden
+    except Exception as exc:  # provider/runtime failure is reported, not hidden  # noqa: BLE001
         result.assistance = {
             "requested": True, "executed": False,
             "provider": getattr(provider, "name", "unknown"), "model": model,

@@ -9,7 +9,7 @@ from sqlalchemy import text
 from townlight_permitting.connections import SourceUnavailable
 from townlight_permitting.migrations import ready, source_engine, upgrade
 from townlight_permitting.workflow_models import IntakeInput, RequirementBundle
-from townlight_permitting.workflow_store import IntakeRepository, Conflict
+from townlight_permitting.workflow_store import Conflict, IntakeRepository
 
 
 def bundle():
@@ -118,8 +118,10 @@ def test_original_hash_materials_and_review_are_not_caller_assertions(repository
     with pytest.raises(ValueError):
         draft(requirement, source, review_state="reviewed", reviewer_id="spoofed")
     # Database guards reject mutation rather than relying only on application code.
-    with pytest.raises(Exception, match="append-only"):
-        with repo.engine.begin() as connection:
+    with (
+        pytest.raises(Exception, match="append-only"),
+        repo.engine.begin() as connection,
+    ):
             connection.execute(text("UPDATE connected_revisions SET payload=:value"), {"value": json.dumps({})})
     assert repo.inventory("case")["items"] == []
     assert repo.inventory("requirement")["items"][0]["dataset_kind"] == "fictional"

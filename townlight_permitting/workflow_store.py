@@ -1,16 +1,16 @@
 """Durable municipal requirements, staff intake revisions and exact-byte packets."""
-from datetime import UTC, datetime
 import hashlib
 import json
+from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import sqlalchemy as sa
 from townlight_core.audit import ZERO_HASH, compute_persisted_audit_hash
 
-from townlight_permitting.connections import resolve, SourceUnavailable
+from townlight_permitting.connections import SourceUnavailable, resolve
 from townlight_permitting.migrations import ready
 from townlight_permitting.workflow_models import BOUNDARY, RequirementBundle
-from townlight_permitting.workflow_schema import heads, revisions, packets, events
+from townlight_permitting.workflow_schema import events, heads, packets, revisions
 
 
 class Conflict(ValueError):

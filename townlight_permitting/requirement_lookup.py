@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-
 DISCLAIMER = (
     "Townlight Permitting provides intake-support information only. It does not approve permits, "
     "calculate official fees, determine completeness, schedule inspections, or replace the "

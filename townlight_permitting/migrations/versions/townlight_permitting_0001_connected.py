@@ -1,7 +1,8 @@
 """Retain legacy sample tables; add versioned staff workflows and immutable evidence."""
-from alembic import op
 import sqlalchemy as sa
-from townlight_permitting.workflow_schema import metadata, IMMUTABLE_TABLES
+from alembic import op
+
+from townlight_permitting.workflow_schema import IMMUTABLE_TABLES, metadata
 
 revision = "townlight_permitting_0001"
 down_revision = None

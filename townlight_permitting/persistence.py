@@ -10,8 +10,11 @@ import sqlalchemy as sa
 from sqlalchemy import Engine, create_engine
 
 from townlight_permitting.intake_review import review_intake_readiness
-from townlight_permitting.requirement_lookup import REQUIREMENTS, PermitRequirement, lookup_permit_requirement
-
+from townlight_permitting.requirement_lookup import (
+    REQUIREMENTS,
+    PermitRequirement,
+    lookup_permit_requirement,
+)
 
 metadata = sa.MetaData()
 
