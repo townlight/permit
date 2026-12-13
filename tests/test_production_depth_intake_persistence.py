@@ -5,7 +5,6 @@ from townlight_permitting.main import app
 from townlight_permitting.persistence import PermitIntakeRepository
 from townlight_permitting.requirement_lookup import PermitRequirement
 
-
 client = TestClient(app)
 
 

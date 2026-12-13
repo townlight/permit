@@ -8,12 +8,13 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+
 from townlight_permitting import main
+from townlight_permitting.migrations import source_engine, upgrade
 from townlight_permitting.pathway import explain_pathway, explain_pathway_with_assistant
-from townlight_permitting.sources import load_providers, ENV_VAR
+from townlight_permitting.sources import ENV_VAR, load_providers
 from townlight_permitting.workflow_models import RequirementBundle
 from townlight_permitting.workflow_store import IntakeRepository
-from townlight_permitting.migrations import source_engine, upgrade
 
 FIXTURE = Path(__file__).parent / "fixtures/public-sources.json"
 
@@ -49,15 +50,15 @@ def test_unrelated_valid_source_never_authorizes_sample_guidance():
     text = "The library opens at nine. No permit requirements are specified."
     def provider(**kw):
         return [
-            dict(
-                source_id=kw.get("source_id", "library"),
-                text=text,
-                visibility="public",
-                sha256=hashlib.sha256(text.encode()).hexdigest(),
-                citation="Library Hours 1",
-                version="1",
-                title="Library",
-            )
+            {
+                "source_id": kw.get("source_id", "library"),
+                "text": text,
+                "visibility": "public",
+                "sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "citation": "Library Hours 1",
+                "version": "1",
+                "title": "Library",
+            }
         ]
     result = explain_pathway(project_type="adu", source_providers={"code": provider})
     assert not result.likely_permits and not result.timeline and not result.attachments
@@ -103,9 +104,9 @@ def test_current_imported_requirement_not_superseded_head(tmp_path, requirement)
 def test_supplied_fee_is_copied_not_calculated(requirement):
     providers = load_providers(FIXTURE)
     row = providers["code"](source_id="sample-fee-schedule-adu")[0]
-    requirement["fee_link"] = dict(
-        provider="code", source_id=row["source_id"], expected_sha256=row["sha256"]
-    )
+    requirement["fee_link"] = {
+        "provider": "code", "source_id": row["source_id"], "expected_sha256": row["sha256"]
+    }
     result = explain_pathway(
         project_type="adu", requirement=requirement, source_providers=providers
     )

@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 import townlight_permitting
 from townlight_permitting.main import app
 
-
 client = TestClient(app)
 ROOT = Path(__file__).resolve().parents[1]
 
