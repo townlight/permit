@@ -27,6 +27,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
+      statuses: write
     uses: townlight/.github/.github/workflows/update-keeper.yml@main
     with:
       required: 'verify, analyze, windows-contracts'
