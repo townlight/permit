@@ -867,3 +867,63 @@ def test_trusted_proxy_isolates_resident_public_rate_limit_buckets() -> None:
     )
     assert second.status_code == 429
     assert second.json()["error"]["code"] == "public_rate_limited"
+
+
+def test_trailing_newline_path_cannot_bypass_public_policy_or_rate_limit() -> None:
+    # Older Starlette releases route ``%0A`` (trailing newline) to the public
+    # handler while the middleware sees a different path string. The middleware
+    # must normalize the trailing newline so the OFF switch and rate limit still
+    # apply on both old and new Starlette.
+    operator_client = _operator_client()
+    off = operator_client.put(
+        "/api/v1/agent/policy",
+        headers=STAFF_HEADERS,
+        json={"public_agents_enabled": False},
+    )
+    assert off.status_code == 200
+
+    client = _client("198.51.100.41")
+    for path in (
+        "/townlight_permitting%0A",
+        "/llms.txt%0A",
+        "/api/v1/public/openapi.json%0A",
+    ):
+        response = client.get(path)
+        assert response.status_code == 403, path
+        assert response.json()["error"]["code"] == "public_agents_disabled"
+    for path, payload in PUBLIC_POST_ROUTES.items():
+        response = client.post(path + "%0A", json=payload)
+        assert response.status_code == 403, path
+        assert response.json()["error"]["code"] == "public_agents_disabled"
+
+    enabled = operator_client.put(
+        "/api/v1/agent/policy",
+        headers=STAFF_HEADERS,
+        json={"public_agents_enabled": True, "rate_limit_per_minute": 1},
+    )
+    assert enabled.status_code == 200
+    app.state.public_rate_limiter.reset()
+
+    limited_client = _client("198.51.100.42")
+    # First request consumes the single-request bucket (200 on old Starlette, 404 on
+    # new Starlette where the router no longer matches the newline-suffixed path).
+    first = limited_client.post(
+        "/api/v1/townlight_permitting/pathway/explain%0A",
+        json=PUBLIC_POST_ROUTES["/api/v1/townlight_permitting/pathway/explain"],
+    )
+    assert first.status_code in {200, 404}, first.text
+    for _ in range(2):
+        limited = limited_client.post(
+            "/api/v1/townlight_permitting/pathway/explain%0A",
+            json=PUBLIC_POST_ROUTES["/api/v1/townlight_permitting/pathway/explain"],
+        )
+        assert limited.status_code == 429, limited.text
+        assert limited.json()["error"]["code"] == "public_rate_limited"
+
+    # The newline trick also cannot bypass the rate limit on the public page.
+    other = _client("198.51.100.43")
+    first_page = other.get("/townlight_permitting%0A")
+    assert first_page.status_code in {200, 404}, first_page.text
+    second_page = other.get("/townlight_permitting%0A")
+    assert second_page.status_code == 429
+    assert second_page.json()["error"]["code"] == "public_rate_limited"

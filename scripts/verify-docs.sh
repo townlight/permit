@@ -96,15 +96,19 @@ for file in README.md USER-MANUAL.md; do
   fi
 done
 
-if ! grep -Fq "  - Agent-Ready Standard v1.0" README.txt USER-MANUAL.txt; then
-  echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 TOC entry"
-  exit 1
-fi
+for file in README.txt USER-MANUAL.txt; do
+  if ! grep -Fq "  - Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 TOC entry in $file"
+    exit 1
+  fi
+done
 
-if ! grep -Fq "id=\"toc-agent-ready-standard-v10\"" README.md USER-MANUAL.md; then
-  echo "VERIFY-DOCS: missing clickable Agent-Ready Standard v1.0 TOC entry"
-  exit 1
-fi
+for file in README.md USER-MANUAL.md; do
+  if ! grep -Fq 'id="toc-agent-ready-standard-v10"' "$file"; then
+    echo "VERIFY-DOCS: missing clickable Agent-Ready Standard v1.0 TOC entry in $file"
+    exit 1
+  fi
+done
 
 for file in README.md USER-MANUAL.md; do
   if ! grep -Fq "## Agent-Ready Standard v1.0" "$file"; then

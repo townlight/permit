@@ -258,7 +258,7 @@ def mount_permitting_agent_ready(app: FastAPI) -> AgentAccessStore:
 
     @app.middleware("http")
     async def _human_only_gate(request: Request, call_next: Any) -> Any:
-        raw_path = request.scope.get("path") or request.url.path
+        raw_path = (request.scope.get("path") or request.url.path).removesuffix("\n")
         root_path = request.scope.get("root_path") or ""
         app_path = strip_root_prefix(raw_path, root_path)
         if not is_public_agent_read_path(app_path):
@@ -270,7 +270,7 @@ def mount_permitting_agent_ready(app: FastAPI) -> AgentAccessStore:
 
     @app.middleware("http")
     async def _public_policy_and_rate_limit(request: Request, call_next: Any) -> Any:
-        raw_path = request.scope.get("path") or request.url.path
+        raw_path = (request.scope.get("path") or request.url.path).removesuffix("\n")
         root_path = request.scope.get("root_path") or ""
         app_path = strip_root_prefix(raw_path, root_path)
         if not is_public_agent_read_path(app_path) or app_path in _SELF_HANDLED_PATHS:
