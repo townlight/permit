@@ -11,9 +11,12 @@ License note: versions already released keep the license they shipped with (AGPL
 
 - Implemented the ForkCommons Agent-Ready Standard v1.0 on unreleased `main` (Level 3): runtime discovery (`/robots.txt`, `/llms.txt`, `/api/v1/public/openapi.json`), operator-managed public-agent policy and shared per-client public rate limit, scoped delegated Bearer tokens, `POST /api/v1/agent/mcp` (tool `permitting_health`), and a bounded persisted audit log.
 - Added `install-manifest.json` (Level 1 for the signed Windows 1.13.0.3 MSI; unreleased `main` Level 3), `docs/AGENT-API.md`, and `docs/llms.txt`.
-- Added `fastapi>=0.135.0,<1.0.0` and moved the `main` dependency pin to `townlight-core==1.3.0.dev5` (the Windows 1.13.0.3 MSI ships Townlight Permitting 0.3.0+dev.2 with Townlight Core 1.3.0.dev4).
+- Added `fastapi>=0.135.0,<1.0.0` and moved the `main` dependency pin to `townlight-core==1.3.0.dev6` (the Windows 1.13.0.3 MSI ships Townlight Permitting 0.3.0+dev.2 with Townlight Core 1.3.0.dev4).
 - Added regression tests in `tests/test_agent_ready.py` and an `agent-manifest` CI job.
 
+### Changed
+
+- Closes pre-existing repository debt: refreshes pinned GitHub Actions commit SHAs and rebuilds `USER-MANUAL.docx` and `USER-MANUAL.pdf` from the updated manual source.
 
 ## [0.3.0+dev.2] - Unreleased naming candidate
 
