@@ -16,7 +16,7 @@ License note: versions already released keep the license they shipped with (AGPL
 
 ### Changed
 
-- Closes pre-existing repository debt: refreshes pinned GitHub Actions commit SHAs and rebuilds `USER-MANUAL.docx` and `USER-MANUAL.pdf` from the updated manual source.
+- Closes pre-existing repository debt: all persisted permit intake routes (`POST /api/v1/townlight_permitting/intake/review`, `GET /api/v1/townlight_permitting/intake/{intake_id}`) and configuration-backed requirement lookup routes (`POST /api/v1/townlight_permitting/requirements/lookup`, `POST /api/v1/townlight_permitting/context/development-review`) now always require the staff key (`X-Townlight-Permitting-Staff-Key` matching `TOWNLIGHT_PERMITTING_STAFF_API_KEY` with `X-Townlight-Permitting-Role: staff`), whether or not `TOWNLIGHT_PERMITTING_INTAKE_DB_URL` is configured; refreshes pinned GitHub Actions commit SHAs; and rebuilds `USER-MANUAL.docx` and `USER-MANUAL.pdf` from the updated manual source.
 
 ## [0.3.0+dev.2] - Unreleased naming candidate
 

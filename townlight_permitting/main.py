@@ -169,7 +169,12 @@ def public_townlight_permitting_page() -> str:
 
 
 @app.post("/api/v1/townlight_permitting/requirements/lookup")
-def requirement_lookup(request: RequirementLookupRequest) -> dict[str, object]:
+def requirement_lookup(
+    request: RequirementLookupRequest,
+    x_townlight_permitting_role: Annotated[str | None, Header()] = None,
+    x_townlight_permitting_staff_key: Annotated[str | None, Header()] = None,
+) -> dict[str, object]:
+    _require_staff_role(x_townlight_permitting_role, x_townlight_permitting_staff_key)
     result = _lookup_permit_requirement(
         project_type=request.project_type,
         location_context=request.location_context,
@@ -183,8 +188,8 @@ def intake_review(
     x_townlight_permitting_role: Annotated[str | None, Header()] = None,
     x_townlight_permitting_staff_key: Annotated[str | None, Header()] = None,
 ) -> dict[str, object]:
+    _require_staff_role(x_townlight_permitting_role, x_townlight_permitting_staff_key)
     if _intake_database_url() is not None:
-        _require_staff_role(x_townlight_permitting_role, x_townlight_permitting_staff_key)
         stored = _get_intake_repository().create_intake_review(
             proposal=request.proposal,
             project_type=request.project_type,
@@ -338,7 +343,12 @@ async def pathway_explain_assisted(request: PathwayRequest) -> dict[str, object]
 
 
 @app.post("/api/v1/townlight_permitting/context/development-review")
-def development_review_context(request: DevelopmentReviewContextRequest) -> dict[str, object]:
+def development_review_context(
+    request: DevelopmentReviewContextRequest,
+    x_townlight_permitting_role: Annotated[str | None, Header()] = None,
+    x_townlight_permitting_staff_key: Annotated[str | None, Header()] = None,
+) -> dict[str, object]:
+    _require_staff_role(x_townlight_permitting_role, x_townlight_permitting_staff_key)
     requirement, source = _lookup_permit_requirement_with_source(
         project_type=request.project_type,
         location_context=request.location_context,
@@ -388,6 +398,7 @@ def get_intake_review(
     x_townlight_permitting_role: Annotated[str | None, Header()] = None,
     x_townlight_permitting_staff_key: Annotated[str | None, Header()] = None,
 ) -> dict[str, object]:
+    _require_staff_role(x_townlight_permitting_role, x_townlight_permitting_staff_key)
     if _intake_database_url() is None:
         raise HTTPException(
             status_code=503,
@@ -396,7 +407,6 @@ def get_intake_review(
                 "fix": "Set TOWNLIGHT_PERMITTING_INTAKE_DB_URL to retrieve persisted intake review records.",
             },
         )
-    _require_staff_role(x_townlight_permitting_role, x_townlight_permitting_staff_key)
     stored = _get_intake_repository().get_intake_review(intake_id)
     if stored is None:
         raise HTTPException(

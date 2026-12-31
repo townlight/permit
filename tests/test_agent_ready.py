@@ -303,19 +303,27 @@ def test_public_agents_off_switch_and_persisted_routes_still_work() -> None:
     assert public_client.get("/robots.txt").status_code == 200
 
     # Persisted intake and requirement lookup routes remain reachable when public agents are off.
-    intake = public_client.post("/api/v1/townlight_permitting/intake/review", json=INTAKE_PAYLOAD)
+    intake = public_client.post(
+        "/api/v1/townlight_permitting/intake/review", headers=STAFF_HEADERS, json=INTAKE_PAYLOAD
+    )
     assert intake.status_code == 200, intake.text
     assert intake.json()["intake_id"] is None
     assert intake.json()["staff_review_id"] is None
     assert (
-        public_client.get("/api/v1/townlight_permitting/intake/example").status_code == 503
+        public_client.get(
+            "/api/v1/townlight_permitting/intake/example", headers=STAFF_HEADERS
+        ).status_code
+        == 503
     )
     lookup = public_client.post(
-        "/api/v1/townlight_permitting/requirements/lookup", json=REQUIREMENT_LOOKUP_PAYLOAD
+        "/api/v1/townlight_permitting/requirements/lookup",
+        headers=STAFF_HEADERS,
+        json=REQUIREMENT_LOOKUP_PAYLOAD,
     )
     assert lookup.status_code == 200, lookup.text
     context = public_client.post(
         "/api/v1/townlight_permitting/context/development-review",
+        headers=STAFF_HEADERS,
         json=DEVELOPMENT_REVIEW_PAYLOAD,
     )
     assert context.status_code == 200, context.text
@@ -363,10 +371,14 @@ def test_public_rate_limit_and_health_exemption() -> None:
         assert limited_post.json()["error"]["code"] == "public_rate_limited"
 
     # Persisted intake and requirement lookup routes are not subject to the public bucket.
-    intake = client.post("/api/v1/townlight_permitting/intake/review", json=INTAKE_PAYLOAD)
+    intake = client.post(
+        "/api/v1/townlight_permitting/intake/review", headers=STAFF_HEADERS, json=INTAKE_PAYLOAD
+    )
     assert intake.status_code == 200
     lookup = client.post(
-        "/api/v1/townlight_permitting/requirements/lookup", json=REQUIREMENT_LOOKUP_PAYLOAD
+        "/api/v1/townlight_permitting/requirements/lookup",
+        headers=STAFF_HEADERS,
+        json=REQUIREMENT_LOOKUP_PAYLOAD,
     )
     assert lookup.status_code == 200
 
