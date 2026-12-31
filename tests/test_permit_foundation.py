@@ -1,5 +1,5 @@
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from townlight_permitting.intake_review import review_intake_readiness
 from townlight_permitting.main import app
