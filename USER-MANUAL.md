@@ -26,6 +26,7 @@ Windows 1.8.1.1 added shared meeting imports for 31 source families, with 34 sup
   - <a href="https://townlight.github.io/manuals/permitting.html#daily-workflow" id="toc-daily-workflow">Daily workflow</a>
   - <a href="https://townlight.github.io/manuals/permitting.html#connected-workflows" id="toc-connected-workflows">Connected workflows</a>
   - <a href="https://townlight.github.io/manuals/permitting.html#architecture" id="toc-architecture">Architecture</a>
+  - <a href="https://townlight.github.io/manuals/permitting.html#agent-ready-standard-v10" id="toc-agent-ready-standard-v10">Agent-Ready Standard v1.0</a>
   - <a href="https://townlight.github.io/manuals/permitting.html#describe-a-project-and-read-source-grounded-guidance" id="toc-describe-a-project-and-read-source-grounded-guidance">Describe a project and read source grounded guidance</a>
   - <a href="https://townlight.github.io/manuals/permitting.html#technical-specifications" id="toc-technical-specifications">Technical specifications</a>
   - <a href="https://townlight.github.io/manuals/permitting.html#configuration-and-administration" id="toc-configuration-and-administration">Configuration and administration</a>
@@ -61,6 +62,7 @@ The release acceptance summary and corresponding-source archive identify the exa
 - [Daily workflow](https://townlight.github.io/manuals/permitting.html#daily-workflow)
 - [Connected workflows](https://townlight.github.io/manuals/permitting.html#connected-workflows)
 - [Architecture](https://townlight.github.io/manuals/permitting.html#architecture)
+- [Agent-Ready Standard v1.0](https://townlight.github.io/manuals/permitting.html#agent-ready-standard-v10)
 - [Describe a project and read source grounded guidance](https://townlight.github.io/manuals/permitting.html#describe-a-project-and-read-source-grounded-guidance)
 - [Technical specifications](https://townlight.github.io/manuals/permitting.html#technical-specifications)
 - [Configuration and administration](https://townlight.github.io/manuals/permitting.html#configuration-and-administration)
@@ -184,6 +186,47 @@ Does not issue permits, collect money, calculate authoritative permit fees, sche
 
 The drawing shows the principal staff/evidence path. Native commands carry trusted identity to Python business services; PostgreSQL and retained original files hold durable state. A downstream copy does not silently transfer decision authority. Station has its own configured authority/media boundary, database and mutable files. The connected-workflow text supplies the drawing’s reading order and accessibility alternative.
 
+## Agent-Ready Standard v1.0
+
+Townlight Permitting implements the [ForkCommons Agent-Ready Standard v1.0](https://github.com/forkcommons/.github/blob/main/docs/AGENT-READY-STANDARD.md).
+
+### For Non-Technical Users
+
+Townlight Permitting publishes a small public discovery surface for automated assistants: `/robots.txt`, `/llms.txt`, and a read-only OpenAPI description at `/api/v1/public/openapi.json`. Public live-agent read access is on by default; AI training crawlers are off by default. This is on unreleased `main`. The Windows 1.13.0.3 MSI does not include it.
+
+Staff can turn public-agent access on or off and set a per-minute rate limit through the authenticated Agent Access API (`/api/v1/agent/policy`). These Agent Access controls are API-only on unreleased `main` (a dedicated Agent Access UI panel or CLI is pending). Delegated agent access is off until a staff operator mints a scoped `tl_agent_...` Bearer token and enables it.
+
+### For IT and Technical Staff
+
+- Discovery endpoints: `GET /robots.txt`, `GET /llms.txt`, `GET /api/v1/public/openapi.json`.
+- Public routes (policy and shared per-client rate limit): `GET /`, `GET /townlight_permitting`, and `POST /api/v1/townlight_permitting/pathway/explain`, `POST /api/v1/townlight_permitting/pathway/explain-assisted`, `POST /api/v1/townlight_permitting/integrations/mock/development-review`, `POST /api/v1/townlight_permitting/submittal/outline`, `POST /api/v1/townlight_permitting/export`.
+- Persisted permit intake routes (agent tokens blocked; not public and not rate-limited): `POST /api/v1/townlight_permitting/intake/review`, `GET /api/v1/townlight_permitting/intake/{intake_id}`. When `TOWNLIGHT_PERMITTING_INTAKE_DB_URL` is configured, both require the staff key (`X-Townlight-Permitting-Staff-Key` matching `TOWNLIGHT_PERMITTING_STAFF_API_KEY` with `X-Townlight-Permitting-Role: staff`); without persistence the POST route is stateless (`intake_id: null`, `staff_review_id: null`) with no login check and the GET route returns `503`.
+- Staff review queue routes (agent tokens blocked; not public and not rate-limited): `POST /api/v1/townlight_permitting/staff/reviews`, `GET /api/v1/townlight_permitting/staff/reviews`, `PATCH /api/v1/townlight_permitting/staff/reviews/{review_id}`, `GET /api/v1/townlight_permitting/staff/reviews/summary`. All four require persistence configuration and the staff key.
+- Configuration-backed requirement lookup routes (agent tokens blocked; not public and not rate-limited): `POST /api/v1/townlight_permitting/requirements/lookup`, `POST /api/v1/townlight_permitting/context/development-review`. Neither route checks for a login; when `TOWNLIGHT_PERMITTING_INTAKE_DB_URL` is configured they open the configured requirement database, and otherwise they use deterministic sample data.
+- Operator controls (human staff-key session: `X-Townlight-Permitting-Staff-Key` matching `TOWNLIGHT_PERMITTING_STAFF_API_KEY` with `X-Townlight-Permitting-Role: staff`; unconfigured 503, wrong role or missing/invalid key 403): `/api/v1/agent/policy`, `/api/v1/agent/tokens`, `DELETE /api/v1/agent/tokens/{id}`, `/api/v1/agent/audit`.
+- API docs and docs assets (`/openapi.json`, `/docs`, `/redoc`, `/docs/oauth2-redirect`): agent tokens blocked.
+- Delegated MCP endpoint: `POST /api/v1/agent/mcp` (JSON-RPC 2.0; default off; scoped `Authorization: Bearer tl_agent_...` tokens; tool `permitting_health`).
+- Environment defaults: `TOWNLIGHT_PERMITTING_PUBLIC_AGENTS_ENABLED` (default true), `TOWNLIGHT_PERMITTING_AI_TRAINING_ALLOWED` (default false), `TOWNLIGHT_PERMITTING_DELEGATED_AGENTS_ENABLED` (default false), and the rate-limit environment variable documented in `docs/AGENT-API.md` (default 60 per minute).
+- Behind a reverse proxy, start the app with `uvicorn --proxy-headers --forwarded-allow-ips=<gateway IP>` (never `*`) so per-client rate limits see the real client address.
+- See `docs/AGENT-API.md` for the full route and policy reference, and `install-manifest.json` for the Windows 1.13.0.3 Level 1 manifest.
+
+### Agent-Ready architecture
+
+```mermaid
+flowchart LR
+  Agent["Public agent or delegated MCP agent"] --> Disc["Discovery: /robots.txt, /llms.txt, /api/v1/public/openapi.json"]
+  Disc --> Public["Public routes: /, /health, /townlight_permitting, public compute POST routes"]
+  Agent --> MCP["POST /api/v1/agent/mcp (scoped Bearer token, default off)"]
+  Operator["Human operator (staff key)"] --> Controls["Agent Access API (policy, tokens, audit)"]
+  Controls --> Sidecar["Agent Access sidecar (policy, tokens, audit log)"]
+  Sidecar --> Gate["Public-agent OFF switch and shared rate limit"]
+  Gate --> Public
+  Sidecar --> MCP
+  Public --> Core["Townlight Core 1.3.0.dev5"]
+  MCP --> Core
+  Controls --> Core
+```
+
 ## Describe a project and read source grounded guidance
 
 1.  Import and verify the complete requirement bundle in **Requirement library**. Retain its actual revision and matching project type. A bundle for a different project type is not interchangeable authority.
@@ -301,7 +344,7 @@ Read the [Permitting API reference](https://townlight.github.io/api/permitting.h
 
 ## MCP and automation boundary
 
-No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI.
+No direct product MCP server is exposed by the accepted Townlight desktop or Station boundary. Do not configure an invented `townlight mcp` command or assume an AI client has staff permissions. The integration surfaces for this beta are native IPC, the documented HTTP APIs, source bundle imports, exact exports and the existing Station CLI. Unreleased `main` adds `POST /api/v1/agent/mcp` (default off; scoped Bearer tokens; tool `permitting_health`); the Windows 1.13.0.3 MSI does not include it.
 
 The bundled transcription code includes a **optional transcription adapter** as a separate source capability. It offers job-based `transcribe_media`, `get_transcript`, `list_jobs`, `get_job_status` and `export_transcript`, and additional tools declared in that adapter. It uses stdio first and optional Streamable HTTP, with the MCP SDK as an optional extra. It is not automatically launched, authenticated as Townlight staff or accepted as a Townlight product MCP deployment. This documentation does not add such a service.
 
@@ -414,7 +457,7 @@ When an organization ends testing, it controls retention/export and removes acce
 | Hash / SHA256 | A fingerprint of exact bytes. It detects change; it does not establish legal authority. |
 | Idempotency | Repeating the same identified request has the same intended effect; changing its payload can be refused. |
 | IPC | The native desktop command boundary between its browser interface and Rust host. |
-| MCP | Model Context Protocol; no direct Townlight product server is enabled by this beta. |
+| MCP | Model Context Protocol; no direct Townlight product server is enabled by this beta. Unreleased `main` adds an opt-in delegated `POST /api/v1/agent/mcp` endpoint (default off). |
 | Original | Retained source bytes. A reviewed derivative does not replace them. |
 | Provenance | Source, version, date, actor and relationship information retained with evidence. |
 | Revision | An immutable saved version. Later edits do not inherit an earlier review automatically. |

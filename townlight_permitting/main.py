@@ -11,6 +11,7 @@ from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
 from townlight_core.auth import staff_key_gate
 
 from townlight_permitting import __version__
+from townlight_permitting.agent_ready import mount_permitting_agent_ready
 from townlight_permitting.intake_review import review_intake_readiness
 from townlight_permitting.integration_mocks import validate_development_review_mocks
 from townlight_permitting.pathway import (
@@ -610,3 +611,6 @@ def _staff_review_summary_payload(summary: StaffReviewSummary) -> dict[str, obje
         "generated_at": summary.generated_at.isoformat(),
         "visibility": summary.visibility,
     }
+
+
+mount_permitting_agent_ready(app)
