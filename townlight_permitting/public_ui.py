@@ -208,7 +208,7 @@ def render_public_lookup_page() -> str:
       })
     }).then(function (response) {
       return response.json().then(function (body) {
-        if (!response.ok) { throw new Error((body.detail && body.detail.message) || 'Request failed'); }
+        if (!response.ok) { throw new Error((body.detail && body.detail.message) || (body.error && body.error.message) || 'Request failed'); }
         return body;
       });
     }).then(render).catch(function (error) {

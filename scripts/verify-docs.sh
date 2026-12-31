@@ -38,6 +38,11 @@ required=(
   "townlight_permitting/submittal_outline.py"
   "townlight_permitting/records_export.py"
   "townlight_permitting/public_ui.py"
+  "install-manifest.json"
+  "docs/AGENT-API.md"
+  "docs/llms.txt"
+  "townlight_permitting/agent_ready.py"
+  "tests/test_agent_ready.py"
 )
 
 echo "==> Required-artifact check"
@@ -70,6 +75,62 @@ for file in "${current_files[@]}"; do
       exit 1
     fi
   done
+done
+
+echo "==> Manual structure check"
+for file in README.md README.txt USER-MANUAL.md USER-MANUAL.txt; do
+  if ! grep -Fq "Windows 1.13.0.3 current release" "$file"; then
+    echo "VERIFY-DOCS: missing current release header in $file"
+    exit 1
+  fi
+  if ! grep -Fq "Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 section in $file"
+    exit 1
+  fi
+done
+
+for file in README.md USER-MANUAL.md; do
+  if ! grep -Fq "Townlight Permitting implements the" "$file" || ! grep -Fq "ForkCommons Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 body sentence in $file"
+    exit 1
+  fi
+done
+
+for file in README.txt USER-MANUAL.txt; do
+  if ! grep -Fq "  - Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 TOC entry in $file"
+    exit 1
+  fi
+done
+
+for file in README.md USER-MANUAL.md; do
+  if ! grep -Fq 'id="toc-agent-ready-standard-v10"' "$file"; then
+    echo "VERIFY-DOCS: missing clickable Agent-Ready Standard v1.0 TOC entry in $file"
+    exit 1
+  fi
+done
+
+for file in README.md USER-MANUAL.md; do
+  if ! grep -Fq "## Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 heading in $file"
+    exit 1
+  fi
+done
+
+for file in README.md README.txt USER-MANUAL.md USER-MANUAL.txt; do
+  release_line=$(grep -n "Windows 1.13.0.3 current release" "$file" | head -n 1 | cut -d: -f1 || true)
+  contents_line=$(grep -n -E "^(## )?Contents$" "$file" | head -n 1 | cut -d: -f1 || true)
+  if [[ -z "$release_line" || -z "$contents_line" || "$release_line" -ge "$contents_line" ]]; then
+    echo "VERIFY-DOCS: release header must appear above the contents list in $file"
+    exit 1
+  fi
+  arch_line=$(grep -n -E "^(## )?Architecture$" "$file" | head -n 1 | cut -d: -f1 || true)
+  agent_line=$(grep -n -E "^(## )?Agent-Ready Standard v1.0$" "$file" | head -n 1 | cut -d: -f1 || true)
+  next_line=$(grep -n -E "^(## )?Describe a project and read source grounded guidance$" "$file" | head -n 1 | cut -d: -f1 || true)
+  if [[ -z "$arch_line" || -z "$agent_line" || -z "$next_line" || "$agent_line" -le "$arch_line" || "$agent_line" -ge "$next_line" ]]; then
+    echo "VERIFY-DOCS: Agent-Ready section must sit between Architecture and Describe a project in $file"
+    exit 1
+  fi
 done
 
 echo "VERIFY-DOCS: PASSED"
