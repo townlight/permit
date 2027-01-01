@@ -226,7 +226,7 @@ flowchart LR
   Sidecar --> Gate["Public-agent OFF switch and shared rate limit"]
   Gate --> Public
   Sidecar --> MCP
-  Public --> Core["Townlight Core 1.3.0.dev6"]
+  Public --> Core["Townlight Core 1.3.0.dev7"]
   MCP --> Core
   Controls --> Core
 ```
@@ -530,13 +530,13 @@ Use locally built wheels from the exact component sources in the corresponding-s
 the signed Windows MSI and its installed acceptance remain separate.
 
 In a new Windows virtual environment, replace the example wheel-directory path
-with your locally built wheel directory from the matching pinned source and verify its SHA256 manifest. Use `townlight_core-1.3.0.dev6-py3-none-any.whl` for unreleased `main` (the signed Windows 1.13.0.3 MSI ships Townlight Core `1.3.0.dev4`).
+with your locally built wheel directory from the matching pinned source and verify its SHA256 manifest. Use `townlight_core-1.3.0.dev7-py3-none-any.whl` for unreleased `main` (the signed Windows 1.13.0.3 MSI ships Townlight Core `1.3.0.dev4`).
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 $wheelDir = (Resolve-Path '<built-wheel-directory>').Path
-python -m pip install (Join-Path $wheelDir 'townlight_core-1.3.0.dev6-py3-none-any.whl')
+python -m pip install (Join-Path $wheelDir 'townlight_core-1.3.0.dev7-py3-none-any.whl')
 python -m pip install (Join-Path $wheelDir 'townlight_permitting-0.3.0+dev.2-py3-none-any.whl')
 python -c "import townlight_permitting; from importlib.metadata import version; print(version('townlight-permitting'))"
 ```

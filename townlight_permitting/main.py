@@ -517,7 +517,8 @@ def staff_review_summary(
 
 
 def _intake_database_url() -> str | None:
-    return os.environ.get("TOWNLIGHT_PERMITTING_INTAKE_DB_URL")
+    raw = os.environ.get("TOWNLIGHT_PERMITTING_INTAKE_DB_URL")
+    return raw.strip() or None if raw is not None else None
 
 
 def _get_intake_repository() -> PermitIntakeRepository:
