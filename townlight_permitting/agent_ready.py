@@ -86,7 +86,7 @@ _LLMS_STATUS_SECTION = (
     "`/api/v1/townlight_permitting/submittal/outline`, and `/api/v1/townlight_permitting/export`) "
     "for human visitors until it is turned back on; `/health` and `/robots.txt` remain available, "
     "and the persisted intake routes, staff review queue routes, and configuration-backed "
-    "requirement lookup routes keep working.\n"
+    "requirement lookup routes keep working (all require the staff key).\n"
     "- Public rate limiting uses one shared per-client bucket across discovery (`/llms.txt`, "
     "`/api/v1/public/openapi.json`) and the public routes (`/`, `/townlight_permitting`, and the "
     "public permitting compute POST routes).\n"
@@ -200,9 +200,9 @@ def _make_llms_wrapper(original: Any) -> Any:
         text = text.replace(
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.",
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.\n"
-            "- Persisted permit intake routes (`POST /api/v1/townlight_permitting/intake/review`, `GET /api/v1/townlight_permitting/intake/{intake_id}`): agent tokens are blocked on both. When `TOWNLIGHT_PERMITTING_INTAKE_DB_URL` is configured, both routes require the staff key; without persistence the POST route is stateless (`intake_id: null`) with no login check and the GET route returns `503`.\n"
+            "- Persisted permit intake routes (`POST /api/v1/townlight_permitting/intake/review`, `GET /api/v1/townlight_permitting/intake/{intake_id}`): agent tokens are blocked on both. Both routes always require the `X-Townlight-Permitting-Staff-Key` staff key (`TOWNLIGHT_PERMITTING_STAFF_API_KEY`) with `X-Townlight-Permitting-Role: staff`; when `TOWNLIGHT_PERMITTING_INTAKE_DB_URL` is configured they read or write the configured database, and without persistence the POST route is stateless (`intake_id: null`, `staff_review_id: null`) and the GET route returns `503`.\n"
             "- Staff review queue routes (`POST /api/v1/townlight_permitting/staff/reviews`, `GET /api/v1/townlight_permitting/staff/reviews`, `PATCH /api/v1/townlight_permitting/staff/reviews/{review_id}`, `GET /api/v1/townlight_permitting/staff/reviews/summary`): agent tokens are blocked on all four. All four require persistence configuration and the staff key.\n"
-            "- Configuration-backed requirement lookup routes (`POST /api/v1/townlight_permitting/requirements/lookup`, `POST /api/v1/townlight_permitting/context/development-review`): agent tokens are blocked on both. Neither route checks for a login; when `TOWNLIGHT_PERMITTING_INTAKE_DB_URL` is configured they open the configured requirement database, and otherwise they use deterministic sample data.\n"
+            "- Configuration-backed requirement lookup routes (`POST /api/v1/townlight_permitting/requirements/lookup`, `POST /api/v1/townlight_permitting/context/development-review`): agent tokens are blocked on both. Both routes always require the `X-Townlight-Permitting-Staff-Key` staff key (`TOWNLIGHT_PERMITTING_STAFF_API_KEY`) with `X-Townlight-Permitting-Role: staff`; when `TOWNLIGHT_PERMITTING_INTAKE_DB_URL` is configured they open the configured requirement database, and otherwise they use deterministic sample data.\n"
             "- API docs (`/openapi.json`, `/docs`, `/redoc`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens.",
         )
         for route in _PUBLIC_POST_ROUTES:

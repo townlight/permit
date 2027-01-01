@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from townlight_permitting.intake_review import review_intake_readiness
@@ -7,6 +8,15 @@ from townlight_permitting.requirement_lookup import lookup_permit_requirement
 from townlight_permitting.submittal_outline import draft_submittal_outline
 
 client = TestClient(app)
+STAFF_HEADERS = {
+    "X-Townlight-Permitting-Staff-Key": "test-only-key",
+    "X-Townlight-Permitting-Role": "staff",
+}
+
+
+@pytest.fixture(autouse=True)
+def _configured_staff_key(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_PERMITTING_STAFF_API_KEY", "test-only-key")
 
 
 def test_requirement_lookup_returns_actionable_checklist() -> None:
@@ -48,6 +58,7 @@ def test_permit_export_preserves_records_context() -> None:
 def test_requirement_lookup_api_success_shape() -> None:
     response = client.post(
         "/api/v1/townlight_permitting/requirements/lookup",
+        headers=STAFF_HEADERS,
         json={"project_type": "commercial tenant", "location_context": "downtown"},
     )
     assert response.status_code == 200
@@ -82,6 +93,7 @@ def test_oversized_intake_validation_is_actionable() -> None:
 def test_intake_and_submittal_apis() -> None:
     intake = client.post(
         "/api/v1/townlight_permitting/intake/review",
+        headers=STAFF_HEADERS,
         json={"proposal": "ADU at 100 Main with site plan and contact email.", "project_type": "adu"},
     )
     outline = client.post(
@@ -101,6 +113,7 @@ def test_intake_and_submittal_apis() -> None:
 def test_development_review_context_returns_review_required_contract() -> None:
     response = client.post(
         "/api/v1/townlight_permitting/context/development-review",
+        headers=STAFF_HEADERS,
         json={
             "project_type": "adu",
             "proposal": "ADU at 100 Main with site plan and contact email.",
@@ -128,6 +141,7 @@ def test_development_review_context_returns_review_required_contract() -> None:
 def test_development_review_context_rejects_unsupported_summary_fields() -> None:
     response = client.post(
         "/api/v1/townlight_permitting/context/development-review",
+        headers=STAFF_HEADERS,
         json={
             "project_type": "adu",
             "proposal": "ADU at 100 Main with site plan and contact email.",

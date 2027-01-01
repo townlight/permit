@@ -6,6 +6,10 @@ from townlight_permitting.persistence import PermitIntakeRepository
 from townlight_permitting.requirement_lookup import PermitRequirement
 
 client = TestClient(app)
+STAFF_HEADERS = {
+    "X-Townlight-Permitting-Staff-Key": "test-staff-key",
+    "X-Townlight-Permitting-Role": "staff",
+}
 
 
 def test_requirement_and_intake_records_persist(tmp_path) -> None:
@@ -38,9 +42,15 @@ def test_api_uses_configured_intake_database(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("TOWNLIGHT_PERMITTING_INTAKE_DB_URL", f"sqlite:///{db_path}")
     monkeypatch.setenv("TOWNLIGHT_PERMITTING_STAFF_API_KEY", "test-staff-key")
 
+    headers = {
+        "X-Townlight-Permitting-Role": "staff",
+        "X-Townlight-Permitting-Staff-Key": "test-staff-key",
+    }
+
     try:
         requirement_response = client.post(
             "/api/v1/townlight_permitting/requirements/lookup",
+            headers=headers,
             json={"project_type": "adu", "location_context": "R-2 parcel"},
         )
         create_response = client.post(
@@ -49,18 +59,12 @@ def test_api_uses_configured_intake_database(monkeypatch, tmp_path) -> None:
                 "proposal": "ADU at 100 Main Street with site plan, project description, contact email, and parcel.",
                 "project_type": "adu",
             },
-            headers={
-                "X-Townlight-Permitting-Role": "staff",
-                "X-Townlight-Permitting-Staff-Key": "test-staff-key",
-            },
+            headers=headers,
         )
         intake_id = create_response.json()["intake_id"]
         get_response = client.get(
             f"/api/v1/townlight_permitting/intake/{intake_id}",
-            headers={
-                "X-Townlight-Permitting-Role": "staff",
-                "X-Townlight-Permitting-Staff-Key": "test-staff-key",
-            },
+            headers=headers,
         )
     finally:
         main_module._dispose_intake_repository()
@@ -286,10 +290,12 @@ def test_development_review_context_uses_configured_requirement_database(monkeyp
     )
     repository.engine.dispose()
     monkeypatch.setenv("TOWNLIGHT_PERMITTING_INTAKE_DB_URL", db_url)
+    monkeypatch.setenv("TOWNLIGHT_PERMITTING_STAFF_API_KEY", "test-staff-key")
 
     try:
         response = client.post(
             "/api/v1/townlight_permitting/context/development-review",
+            headers=STAFF_HEADERS,
             json={
                 "project_type": "solar canopy",
                 "proposal": "Solar canopy at 100 Main with structural drawings.",
@@ -311,8 +317,57 @@ def test_development_review_context_uses_configured_requirement_database(monkeyp
     db_path.unlink()
 
 
-def test_intake_lookup_requires_configured_database() -> None:
-    response = client.get("/api/v1/townlight_permitting/intake/not-configured")
+def test_intake_lookup_requires_configured_database(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_PERMITTING_STAFF_API_KEY", "test-staff-key")
+    response = client.get(
+        "/api/v1/townlight_permitting/intake/not-configured", headers=STAFF_HEADERS
+    )
 
     assert response.status_code == 503
     assert "Set TOWNLIGHT_PERMITTING_INTAKE_DB_URL" in response.json()["detail"]["fix"]
+
+
+def test_stateless_and_requirement_routes_require_staff_key(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_PERMITTING_STAFF_API_KEY", "test-staff-key")
+    anonymous_requests = (
+        (
+            "POST",
+            "/api/v1/townlight_permitting/intake/review",
+            {"proposal": "ADU at 100 Main with site plan.", "project_type": "adu"},
+        ),
+        ("GET", "/api/v1/townlight_permitting/intake/example", None),
+        (
+            "POST",
+            "/api/v1/townlight_permitting/requirements/lookup",
+            {"project_type": "adu"},
+        ),
+        (
+            "POST",
+            "/api/v1/townlight_permitting/context/development-review",
+            {"project_type": "adu", "proposal": "ADU at 100 Main with site plan."},
+        ),
+    )
+    for method, path, payload in anonymous_requests:
+        response = client.request(method, path, json=payload)
+        assert response.status_code == 403, path
+        assert response.json()["detail"]["message"] == "Staff role required."
+
+    wrong_key = client.post(
+        "/api/v1/townlight_permitting/requirements/lookup",
+        headers={
+            "X-Townlight-Permitting-Role": "staff",
+            "X-Townlight-Permitting-Staff-Key": "wrong-key",
+        },
+        json={"project_type": "adu"},
+    )
+    assert wrong_key.status_code == 403
+    assert wrong_key.json()["detail"]["message"] == "Staff API key is missing or invalid."
+
+    monkeypatch.delenv("TOWNLIGHT_PERMITTING_STAFF_API_KEY", raising=False)
+    unconfigured = client.post(
+        "/api/v1/townlight_permitting/context/development-review",
+        headers=STAFF_HEADERS,
+        json={"project_type": "adu", "proposal": "ADU at 100 Main with site plan."},
+    )
+    assert unconfigured.status_code == 503
+    assert "Staff API key auth is not configured." in unconfigured.text

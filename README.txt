@@ -195,9 +195,9 @@ For IT and Technical Staff
 
 - Discovery endpoints: GET /robots.txt, GET /llms.txt, GET /api/v1/public/openapi.json.
 - Public routes (policy and shared per-client rate limit): GET /, GET /townlight_permitting, and POST /api/v1/townlight_permitting/pathway/explain, POST /api/v1/townlight_permitting/pathway/explain-assisted, POST /api/v1/townlight_permitting/integrations/mock/development-review, POST /api/v1/townlight_permitting/submittal/outline, POST /api/v1/townlight_permitting/export.
-- Persisted permit intake routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_permitting/intake/review, GET /api/v1/townlight_permitting/intake/{intake_id}. When TOWNLIGHT_PERMITTING_INTAKE_DB_URL is configured, both require the staff key (X-Townlight-Permitting-Staff-Key matching TOWNLIGHT_PERMITTING_STAFF_API_KEY with X-Townlight-Permitting-Role: staff); without persistence the POST route is stateless (intake_id: null, staff_review_id: null) with no login check and the GET route returns 503.
+- Persisted permit intake routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_permitting/intake/review, GET /api/v1/townlight_permitting/intake/{intake_id}. Both routes always require the staff key (X-Townlight-Permitting-Staff-Key matching TOWNLIGHT_PERMITTING_STAFF_API_KEY with X-Townlight-Permitting-Role: staff); when TOWNLIGHT_PERMITTING_INTAKE_DB_URL is configured they read or write the configured database, and without persistence the POST route is stateless (intake_id: null, staff_review_id: null) and the GET route returns 503.
 - Staff review queue routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_permitting/staff/reviews, GET /api/v1/townlight_permitting/staff/reviews, PATCH /api/v1/townlight_permitting/staff/reviews/{review_id}, GET /api/v1/townlight_permitting/staff/reviews/summary. All four require persistence configuration and the staff key.
-- Configuration-backed requirement lookup routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_permitting/requirements/lookup, POST /api/v1/townlight_permitting/context/development-review. Neither route checks for a login; when TOWNLIGHT_PERMITTING_INTAKE_DB_URL is configured they open the configured requirement database, and otherwise they use deterministic sample data.
+- Configuration-backed requirement lookup routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_permitting/requirements/lookup, POST /api/v1/townlight_permitting/context/development-review. Both routes always require the staff key (X-Townlight-Permitting-Staff-Key matching TOWNLIGHT_PERMITTING_STAFF_API_KEY with X-Townlight-Permitting-Role: staff); when TOWNLIGHT_PERMITTING_INTAKE_DB_URL is configured they open the configured requirement database, and otherwise they use deterministic sample data.
 - Operator controls (human staff-key session: X-Townlight-Permitting-Staff-Key matching TOWNLIGHT_PERMITTING_STAFF_API_KEY with X-Townlight-Permitting-Role: staff; unconfigured 503, wrong role or missing/invalid key 403): /api/v1/agent/policy, /api/v1/agent/tokens, DELETE /api/v1/agent/tokens/{id}, /api/v1/agent/audit.
 - API docs and docs assets (/openapi.json, /docs, /redoc, /docs/oauth2-redirect): agent tokens blocked.
 - Delegated MCP endpoint: POST /api/v1/agent/mcp (JSON-RPC 2.0; default off; scoped Authorization: Bearer tl_agent_... tokens; tool permitting_health).
@@ -211,7 +211,7 @@ Public agent or delegated MCP agent -> Discovery (/robots.txt, /llms.txt, /api/v
 Public agent or delegated MCP agent -> POST /api/v1/agent/mcp (scoped Bearer token, default off)
 Human operator (staff key) -> Agent Access API (policy, tokens, audit) -> Agent Access sidecar (policy, tokens, audit log) -> Public-agent OFF switch and shared rate limit -> Public routes
 Agent Access sidecar -> POST /api/v1/agent/mcp
-Public routes, MCP, and Agent Access controls -> Townlight Core 1.3.0.dev5
+Public routes, MCP, and Agent Access controls -> Townlight Core 1.3.0.dev6
 
 Describe a project and read source grounded guidance
 
@@ -526,12 +526,12 @@ Source package installation
 
 Use locally built wheels from the exact component sources in the corresponding-source companion and verify their hashes. Do not relabel historical release assets. **Developer and package-maintainer check only.** Installing these Python packages from locally built wheels is a developer/package check; the signed Windows MSI and its installed acceptance remain separate.
 
-In a new Windows virtual environment, replace the example wheel-directory path with your locally built wheel directory from the matching pinned source and verify its SHA256 manifest. Use townlight_core-1.3.0.dev5-py3-none-any.whl for unreleased main (the signed Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4).
+In a new Windows virtual environment, replace the example wheel-directory path with your locally built wheel directory from the matching pinned source and verify its SHA256 manifest. Use townlight_core-1.3.0.dev6-py3-none-any.whl for unreleased main (the signed Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4).
 
     python -m venv .venv
     .\.venv\Scripts\Activate.ps1
     $wheelDir = (Resolve-Path '<built-wheel-directory>').Path
-    python -m pip install (Join-Path $wheelDir 'townlight_core-1.3.0.dev5-py3-none-any.whl')
+    python -m pip install (Join-Path $wheelDir 'townlight_core-1.3.0.dev6-py3-none-any.whl')
     python -m pip install (Join-Path $wheelDir 'townlight_permitting-0.3.0+dev.2-py3-none-any.whl')
     python -c "import townlight_permitting; from importlib.metadata import version; print(version('townlight-permitting'))"
 
